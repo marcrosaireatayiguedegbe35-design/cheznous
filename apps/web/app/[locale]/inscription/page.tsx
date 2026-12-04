@@ -1,8 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button } from '@plateforme/ui';
-import { ErrorBox, Field, TextInput } from '../../../components/form';
+import {
+  AuthError,
+  AuthField,
+  AuthPassword,
+  AuthShell,
+  AuthSubmit,
+} from '../../../components/auth-shell';
 import { api, errMsg } from '../../../lib/api';
 import { mergeFavs } from '../../../lib/favs';
 import { t } from '../../../lib/i18n';
@@ -16,17 +21,23 @@ export default function SignupPage() {
   const [code, setCode] = useState('');
   const [dev, setDev] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(0);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [k]: e.target.value });
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-8">
-      <h1 className="text-2xl font-bold">{t('auth.signup')}</h1>
+    <AuthShell
+      title={step === 'form' ? t('auth.signupTitle') : t('auth.verifyTitle')}
+      sub={step === 'form' ? t('auth.signupSub') : undefined}
+      shake={shake}
+    >
       {step === 'form' ? (
         <form
-          className="flex flex-col gap-4"
+          style={{ display: 'contents' }}
           onSubmit={async (e) => {
             e.preventDefault();
             setErr(null);
+            setBusy(true);
             try {
               const r = await api('/auth/register', {
                 body: {
@@ -39,6 +50,7 @@ export default function SignupPage() {
               });
               setDev(r.devCode ?? '');
               setStep('otp');
+              setBusy(false);
             } catch (x: any) {
               setErr(
                 x.code === 'validation_error'
@@ -51,62 +63,62 @@ export default function SignupPage() {
                       .join(' · ')
                   : errMsg(x),
               );
+              setShake((n) => n + 1);
+              setBusy(false);
             }
           }}
         >
-          <Field label={t('auth.name')}>
-            <TextInput required autoComplete="name" value={f.name} onChange={set('name')} />
-          </Field>
-          <Field label={t('auth.phone')} hint={t('auth.phoneHint')}>
-            <TextInput
+          <AuthError message={err} />
+          <AuthField label={t('auth.name')}>
+            <input required autoFocus autoComplete="name" value={f.name} onChange={set('name')} />
+          </AuthField>
+          <AuthField label={t('auth.phone')} hint={t('auth.phoneHint')}>
+            <input
               required
               inputMode="tel"
               autoComplete="tel"
               value={f.phone}
               onChange={set('phone')}
             />
-          </Field>
-          <Field label={t('auth.emailOptional')}>
-            <TextInput type="email" autoComplete="email" value={f.email} onChange={set('email')} />
-          </Field>
-          <Field label={t('auth.password')} hint={t('auth.passwordHint')}>
-            <TextInput
+          </AuthField>
+          <AuthField label={t('auth.emailOptional')}>
+            <input type="email" autoComplete="email" value={f.email} onChange={set('email')} />
+          </AuthField>
+          <div className="lg4-field">
+            <label htmlFor="pw">
+              <span>{t('auth.password')}</span>
+            </label>
+            <AuthPassword
+              id="pw"
               required
-              type="password"
               minLength={8}
               autoComplete="new-password"
+              placeholder={t('auth.passwordHint')}
               value={f.password}
               onChange={set('password')}
             />
-          </Field>
-          <label className="flex items-start gap-2">
+          </div>
+          <label className="lg4-remember lg4-terms">
             <input
               type="checkbox"
-              className="mt-1 h-5 w-5"
               checked={terms}
               onChange={(e) => setTerms(e.target.checked)}
               required
             />
             <span>
-              {t('auth.accept')}{' '}
-              <Link className="underline" href="/fr/p/cgu">
-                {t('auth.cgu')}
-              </Link>{' '}
-              {t('auth.and')}{' '}
-              <Link className="underline" href="/fr/p/confidentialite">
-                {t('auth.privacy')}
-              </Link>
+              {t('auth.accept')} <Link href="/fr/p/cgu">{t('auth.cgu')}</Link> {t('auth.and')}{' '}
+              <Link href="/fr/p/confidentialite">{t('auth.privacy')}</Link>
             </span>
           </label>
-          <ErrorBox message={err} />
-          <Button type="submit">{t('auth.createAccount')}</Button>
+          <AuthSubmit busy={busy}>{t('auth.createAccount')}</AuthSubmit>
         </form>
       ) : (
         <form
-          className="flex flex-col gap-4"
+          style={{ display: 'contents' }}
           onSubmit={async (e) => {
             e.preventDefault();
             setErr(null);
+            setBusy(true);
             try {
               await api('/auth/otp/verify', { body: { phone: f.phone, code, purpose: 'signup' } });
               await mergeFavs();
@@ -114,29 +126,32 @@ export default function SignupPage() {
               location.href = '/fr/tableau-de-bord';
             } catch (x) {
               setErr(errMsg(x));
+              setShake((n) => n + 1);
+              setBusy(false);
             }
           }}
         >
-          <p>
-            {t('auth.codeSent')} {dev && <span className="text-sm text-muted">(dev : {dev})</span>}
+          <p className="lg4-help" style={{ margin: '0 0 1.1rem' }}>
+            {t('auth.codeSent')} {dev && <span>(dev : {dev})</span>}
           </p>
-          <Field label={t('auth.code')}>
-            <TextInput
+          <AuthError message={err} />
+          <AuthField label={t('auth.code')}>
+            <input
               required
+              autoFocus
               inputMode="numeric"
               maxLength={6}
               autoComplete="one-time-code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
             />
-          </Field>
-          <ErrorBox message={err} />
-          <Button type="submit">{t('auth.verify')}</Button>
+          </AuthField>
+          <AuthSubmit busy={busy}>{t('auth.verify')}</AuthSubmit>
         </form>
       )}
-      <Link href="/fr/connexion" className="min-h-touch underline">
-        {t('auth.haveAccount')}
-      </Link>
-    </main>
+      <p className="lg4-or">
+        <Link href="/fr/connexion">{t('auth.haveAccount')}</Link>
+      </p>
+    </AuthShell>
   );
 }

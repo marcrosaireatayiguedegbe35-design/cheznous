@@ -819,5 +819,16 @@
   "legal.pending": "Version de travail : les mentions « À COMPLÉTER » doivent être renseignées et le texte relu par un juriste avant publication.",
   "legal.updated": "Dernière mise à jour : {date}",
   "home.allCities": "Toutes les villes",
-  "home.nearMe": "Autour de moi"
+  "home.nearMe": "Autour de moi",
+  "auth.slogan": "Chaque annonce compte, chaque foyer aussi",
+  "auth.backHome": "Retour au site",
+  "auth.show": "Afficher le mot de passe",
+  "auth.hide": "Masquer le mot de passe",
+  "auth.remember": "Se souvenir de moi",
+  "auth.loginTitle": "Bon retour",
+  "auth.loginSub": "Connectez-vous pour publier, suivre vos annonces et retrouver vos favoris.",
+  "auth.signupTitle": "Créer un compte",
+  "auth.signupSub": "Quelques informations suffisent pour publier votre première annonce.",
+  "auth.verifyTitle": "Vérification",
+  "auth.publishSub": "Pour publier, connectez-vous ou créez un compte."
 }

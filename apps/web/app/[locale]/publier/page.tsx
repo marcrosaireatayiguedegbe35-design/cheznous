@@ -1,4 +1,5 @@
 'use client';
+import { AuthShell } from '../../../components/auth-shell';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@plateforme/ui';
@@ -191,21 +192,18 @@ export default function PublishPage() {
   if (me === undefined) return <main className="px-4 py-8">…</main>;
   if (me === null)
     return (
-      <main className="mx-auto max-w-xl px-4 pb-6 pt-3">
-        <PageHeader title={t('publish.title')} backHref="/fr" />
-        <div className="flex flex-col items-center gap-4 rounded-3xl bg-white p-6 text-center shadow-card">
-          <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-brand-soft text-brand">
-            <Icon name="plus" size={34} />
-          </span>
-          <p className="text-muted">{t('publish.loginFirst')}</p>
-          <Link className={pillBtn} href="/fr/connexion?next=/fr/publier">
-            {t('nav.login')}
-          </Link>
-          <Link className={ghostBtn} href="/fr/inscription">
-            {t('nav.signup')}
-          </Link>
-        </div>
-      </main>
+      <AuthShell title={t('publish.title')} sub={t('publish.loginFirst')}>
+        <Link
+          className="lg4-go"
+          href="/fr/connexion?next=/fr/publier"
+          style={{ textDecoration: 'none' }}
+        >
+          {t('nav.login')}
+        </Link>
+        <Link className="lg4-ghost" href="/fr/inscription">
+          {t('nav.signup')}
+        </Link>
+      </AuthShell>
     );
   if (result) {
     const live = result.listing.status === 'published';
