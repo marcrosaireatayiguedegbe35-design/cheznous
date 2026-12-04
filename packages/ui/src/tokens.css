@@ -1,0 +1,21 @@
+/* Design tokens (RGB sans alpha), alignés sur la maquette : vert profond, accent doré, fond blanc. */
+:root {
+  --color-brand: 12 74 58;
+  --color-brand-fg: 255 255 255;
+  --color-brand-soft: 226 241 235;
+  --color-accent: 230 169 77;
+  --color-accent-fg: 12 40 32;
+  --color-page: 255 255 255;
+  --color-surface: 255 255 255;
+  --color-chip: 242 245 244;
+  --color-ink: 18 30 27;
+  --color-muted: 106 118 114;
+  --color-line: 228 233 231;
+  --color-warn: 146 64 14;
+  --color-warn-bg: 254 243 199;
+  --color-night: 12 40 34;
+  --color-peach: 253 232 219;
+  --color-mint: 222 243 234;
+  --color-lav: 232 236 251;
+  --color-leaf: 225 242 230;
+}

@@ -1,0 +1,474 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-page text-ink antialiased;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Curseur de prix à deux poignées (page Filtres) */
+.dual-range {
+  position: relative;
+  height: 28px;
+}
+.dual-range input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.dual-range input[type='range']::-webkit-slider-thumb {
+  pointer-events: auto;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 24px;
+  width: 24px;
+  border-radius: 9999px;
+  background: rgb(var(--color-brand));
+  border: 3px solid #fff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.3);
+}
+.dual-range input[type='range']::-moz-range-thumb {
+  pointer-events: auto;
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background: rgb(var(--color-brand));
+  border: 3px solid #fff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.3);
+}
+
+/* ---- Scène plein écran (format LoveLink « AuthStage », couleurs plateforme) ---- */
+.al-root {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 60;
+  width: 100%;
+  max-width: 430px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+  background: #0c2822;
+}
+.al-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 55%;
+  transform: scale(1.04);
+  animation: al-ken 22s ease-in-out infinite alternate;
+}
+@keyframes al-ken {
+  to {
+    transform: scale(1.12) translateY(-1.5%);
+  }
+}
+@keyframes al-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.al-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 26, 21, 0.5) 0%,
+    rgba(6, 26, 21, 0.62) 50%,
+    rgba(6, 26, 21, 0.86) 100%
+  );
+}
+.al-close {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  z-index: 5;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(6px);
+}
+.al-scroll {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 64px 22px 28px;
+}
+.al-column {
+  width: 100%;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: al-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.al-title {
+  text-align: center;
+  font-family: var(--font-outfit), sans-serif;
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 33px;
+  margin: 0;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.3);
+}
+.al-subtitle {
+  text-align: center;
+  font-size: 15px;
+  line-height: 22px;
+  color: rgba(255, 255, 255, 0.88);
+  margin: -6px 0 4px;
+}
+.al-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.al-steps i {
+  width: 28px;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: background 0.3s;
+}
+.al-steps i.on {
+  background: #3fd09b;
+}
+.al-steps span {
+  margin-left: 6px;
+  font:
+    600 12px Inter,
+    sans-serif;
+  color: rgba(255, 255, 255, 0.88);
+}
+.al-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.al-label {
+  margin: 4px 0 -2px 6px;
+  font:
+    600 14px Inter,
+    sans-serif;
+}
+.al-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #eef4f1;
+  border: 2px solid transparent;
+  box-shadow: 0 3px 8px rgba(8, 30, 24, 0.1);
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.al-pill svg {
+  flex: none;
+  color: #2c6b58;
+}
+.al-pill:focus-within {
+  background: #fff;
+  border-color: #14795c;
+}
+.al-pill.err {
+  background: #fff;
+  border-color: #c0392b;
+}
+.al-pill input,
+.al-pill select {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: 0;
+  font:
+    400 16px Inter,
+    sans-serif;
+  color: #0c2822;
+}
+.al-pill input::placeholder {
+  color: #4f7a6c;
+}
+.al-pill select {
+  appearance: none;
+}
+.al-err {
+  margin: 0 0 0 18px;
+  font:
+    600 12px Inter,
+    sans-serif;
+  color: #ffd2cc;
+}
+.al-hint {
+  margin: 0 0 0 18px;
+  font:
+    500 12px/1.4 Inter,
+    sans-serif;
+  color: rgba(255, 255, 255, 0.82);
+}
+.al-area {
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 28px;
+  border: 2px solid transparent;
+  background: #eef4f1;
+  color: #0c2822;
+  font:
+    400 16px/1.4 Inter,
+    sans-serif;
+  outline: 0;
+  resize: vertical;
+  min-height: 130px;
+  box-shadow: 0 3px 8px rgba(8, 30, 24, 0.1);
+}
+.al-area:focus {
+  background: #fff;
+  border-color: #14795c;
+}
+.al-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.al-chip {
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font:
+    600 13px Inter,
+    sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.al-chip.on {
+  background: #14795c;
+  border-color: #14795c;
+}
+.al-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  background: #fff;
+  color: #0c2822;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.al-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-left: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: rgba(255, 255, 255, 0.92);
+}
+.al-check input {
+  margin-top: 2px;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: #14795c;
+}
+.al-banner {
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  border-radius: 16px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #8a1f13;
+}
+.al-btn {
+  height: 56px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1b8c6a, #0c4a3a);
+  color: #fff;
+  font:
+    700 16px var(--font-outfit),
+    sans-serif;
+  cursor: pointer;
+  box-shadow: 0 8px 14px rgba(20, 121, 92, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
+}
+.al-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.al-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.al-link {
+  align-self: center;
+  background: none;
+  border: 0;
+  color: #fff;
+  font:
+    600 15px Inter,
+    sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px;
+}
+.al-photos3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.al-ph {
+  position: relative;
+  aspect-ratio: 3/4;
+  border-radius: 18px;
+  border: 2px dashed rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(4px);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font:
+    600 11px Inter,
+    sans-serif;
+  cursor: pointer;
+  overflow: hidden;
+}
+.al-ph.has {
+  border: 2px solid #fff;
+  padding: 0;
+}
+.al-ph img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.al-ph .x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.al-recap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  font-size: 14px;
+  line-height: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-bg,
+  .al-column {
+    animation: none;
+  }
+}
+.al-sel {
+  position: relative;
+}
+.al-selbtn {
+  width: 100%;
+  text-align: left;
+  font:
+    400 16px Inter,
+    sans-serif;
+  color: #0c2822;
+  cursor: pointer;
+}
+.al-selbtn span {
+  flex: 1;
+  min-width: 0;
+}
+.al-selbtn .ph {
+  color: #4f7a6c;
+}
+.al-pop {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  top: calc(100% + 8px);
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 22px;
+  background: #fff;
+  color: #0c2822;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+.al-pop button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font:
+    500 15px Inter,
+    sans-serif;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.al-pop button:hover,
+.al-pop button.on {
+  background: #e2f1eb;
+}
