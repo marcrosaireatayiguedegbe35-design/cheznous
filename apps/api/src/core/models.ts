@@ -13,7 +13,8 @@ export const User = def(
   S(
     {
       phone: { type: String, unique: true, required: true },
-      email: String,
+      email: { type: String, lowercase: true, trim: true },
+      emailVerifiedAt: Date,
       name: String,
       passwordHash: String,
       status: {

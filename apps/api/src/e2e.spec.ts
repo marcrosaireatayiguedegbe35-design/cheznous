@@ -6,6 +6,7 @@ import { Test } from '@nestjs/testing';
 import mongoose from 'mongoose';
 import sharp from 'sharp';
 import request from 'supertest';
+import { EMAIL_PROVIDER } from './adapters/adapters';
 import { signFakeWebhook } from './adapters/fakes';
 import { hashPassword } from './core/auth';
 import {
@@ -43,7 +44,13 @@ d('Parcours complets (MongoDB requis)', () => {
     const a = agent();
     const reg = await a
       .post('/api/v1/auth/register')
-      .send({ phone, name, password: 'Motdepasse#1', acceptTerms: true })
+      .send({
+        phone,
+        name,
+        email: `${phone.replace('+', '')}@test.dev`,
+        password: 'Motdepasse#1',
+        acceptTerms: true,
+      })
       .expect(201);
     await a
       .post('/api/v1/auth/otp/verify')
@@ -102,6 +109,81 @@ d('Parcours complets (MongoDB requis)', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  it('e-mail obligatoire : code à 6 chiffres envoyé par e-mail, adresse unique, mot de passe récupérable par e-mail', async () => {
+    const mails = app.get(EMAIL_PROVIDER) as unknown as {
+      sent: { to: string; subject: string; html: string }[];
+    };
+    const a = agent();
+    const base = { name: 'Koffi Test', password: 'Motdepasse#1', acceptTerms: true };
+
+    // L'e-mail n'est plus facultatif.
+    await a
+      .post('/api/v1/auth/register')
+      .send({ ...base, phone: '+2290197100001' })
+      .expect(400);
+    await a
+      .post('/api/v1/auth/register')
+      .send({ ...base, phone: '+2290197100001', email: 'pas-un-email' })
+      .expect(400);
+
+    // Le code part par e-mail (pas par SMS) et confirme le compte.
+    const reg = await a
+      .post('/api/v1/auth/register')
+      .send({ ...base, phone: '+2290197100001', email: 'Koffi@Test.dev' })
+      .expect(201);
+    const mail = mails.sent.filter((m) => m.to === 'koffi@test.dev').at(-1)!;
+    expect(mail.html).toContain(reg.body.devCode);
+    await a
+      .post('/api/v1/auth/login')
+      .send({ phone: '+2290197100001', password: 'Motdepasse#1' })
+      .expect(403); // compte pas encore confirmé
+    await a
+      .post('/api/v1/auth/otp/verify')
+      .send({ phone: '+2290197100001', code: '000000', purpose: 'signup' })
+      .expect(400);
+    await a
+      .post('/api/v1/auth/otp/verify')
+      .send({ phone: '+2290197100001', code: reg.body.devCode, purpose: 'signup' })
+      .expect(201);
+    const u: any = await User.findOne({ phone: '+2290197100001' }).lean();
+    expect(u.email).toBe('koffi@test.dev');
+    expect(u.emailVerifiedAt).toBeTruthy();
+
+    // Une adresse déjà confirmée ne peut pas servir à un autre compte.
+    await agent()
+      .post('/api/v1/auth/register')
+      .send({ ...base, phone: '+2290197100002', email: 'koffi@test.dev' })
+      .expect(409);
+
+    // Mot de passe perdu : le code arrive à l'e-mail, retrouvé par e-mail ou par téléphone.
+    const before = mails.sent.length;
+    const req = await agent()
+      .post('/api/v1/auth/password/reset-request')
+      .send({ email: 'koffi@test.dev' })
+      .expect(201);
+    expect(mails.sent.length).toBe(before + 1);
+    await agent()
+      .post('/api/v1/auth/password/reset')
+      .send({ email: 'koffi@test.dev', code: req.body.devCode, password: 'NouveauMdp#2' })
+      .expect(201);
+    await agent()
+      .post('/api/v1/auth/login')
+      .send({ phone: '+2290197100001', password: 'Motdepasse#1' })
+      .expect(401);
+    await agent()
+      .post('/api/v1/auth/login')
+      .send({ phone: '+2290197100001', password: 'NouveauMdp#2' })
+      .expect(201);
+
+    // Un e-mail inconnu reçoit la même réponse (pas d'énumération) et rien n'est envoyé.
+    const n = mails.sent.length;
+    await agent()
+      .post('/api/v1/auth/password/reset-request')
+      .send({ email: 'inconnu@test.dev' })
+      .expect(201);
+    expect(mails.sent.length).toBe(n);
   });
 
   it("R5/R6/R8 : avance > 3 mois, frais d'intermédiaire et termes discriminatoires refusés", async () => {

@@ -9,6 +9,8 @@ export interface SmsProvider {
 }
 
 export interface EmailProvider {
+  /** Faux pour l'adaptateur fictif : en production, aucun e-mail ne partirait réellement. */
+  readonly configured?: boolean;
   send(input: { to: string; subject: string; html: string }): Promise<void>;
 }
 

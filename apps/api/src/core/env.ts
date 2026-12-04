@@ -11,7 +11,10 @@ const schema = z
     REDIS_URL: z.string().optional(),
     SESSION_SECRET: z.string().optional(),
     SMS_PROVIDER: providerSchema,
-    EMAIL_PROVIDER: providerSchema,
+    EMAIL_PROVIDER: z.enum(['fake', 'brevo']).default('fake'),
+    BREVO_API_KEY: z.string().optional(),
+    BREVO_SENDER_EMAIL: z.string().email().optional(),
+    BREVO_SENDER_NAME: z.string().optional(),
     PAYMENT_PROVIDER: providerSchema,
     MEDIA_PROVIDER: z.enum(['fake', 'cloudinary']).default('fake'),
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
@@ -30,6 +33,17 @@ const schema = z
             code: 'custom',
             path: [k],
             message: `${k} est requis avec MEDIA_PROVIDER=cloudinary`,
+          });
+        }
+      }
+    }
+    if (env.EMAIL_PROVIDER === 'brevo') {
+      for (const k of ['BREVO_API_KEY', 'BREVO_SENDER_EMAIL'] as const) {
+        if (!env[k]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [k],
+            message: `${k} est requis avec EMAIL_PROVIDER=brevo`,
           });
         }
       }

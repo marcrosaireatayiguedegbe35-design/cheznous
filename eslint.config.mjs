@@ -6,6 +6,8 @@ export default tseslint.config(
     ignores: [
       '**/dist/**',
       '**/.next/**',
+      '**/.open-next/**',
+      '**/.wrangler/**',
       '**/node_modules/**',
       '**/coverage/**',
       '**/next-env.d.ts',

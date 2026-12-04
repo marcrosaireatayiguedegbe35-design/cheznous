@@ -121,6 +121,7 @@ const PATHS: Record<string, ReactNode> = {
   building: <path d="M5 20V5h9v15M14 9h5v11M3 20h18M8 9h2M8 13h2M8 17h2M17 13h.01M17 17h.01" />,
   inquiry: <path d="M7 4h10l2 2v14H5V6l2-2ZM9 10h6M9 14h6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  mail: <path d="M4 6h16v12H4V6Zm0 1.5 8 5.5 8-5.5" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
 };
 

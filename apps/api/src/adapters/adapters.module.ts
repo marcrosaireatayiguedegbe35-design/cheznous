@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { EMAIL_PROVIDER, MEDIA_STORAGE_PROVIDER, PAYMENT_PROVIDER, SMS_PROVIDER } from './adapters';
+import { BrevoEmailProvider } from './brevo';
 import { CloudinaryMediaStorage } from './cloudinary';
 import {
   FakeEmailProvider,
@@ -8,12 +9,16 @@ import {
   FakeSmsProvider,
 } from './fakes';
 
-/** Seul « fake » existe au lot 1 ; les implémentations réelles s'ajouteront ici, par variable d'environnement. */
+/** « fake » par défaut ; Brevo (e-mail) et Cloudinary (images) sont choisis par variable d'environnement. */
 @Global()
 @Module({
   providers: [
     { provide: SMS_PROVIDER, useClass: FakeSmsProvider },
-    { provide: EMAIL_PROVIDER, useClass: FakeEmailProvider },
+    {
+      provide: EMAIL_PROVIDER,
+      useFactory: () =>
+        process.env.EMAIL_PROVIDER === 'brevo' ? new BrevoEmailProvider() : new FakeEmailProvider(),
+    },
     { provide: PAYMENT_PROVIDER, useClass: FakePaymentProvider },
     {
       provide: MEDIA_STORAGE_PROVIDER,

@@ -24,6 +24,7 @@ export class FakeSmsProvider implements SmsProvider {
 }
 
 export class FakeEmailProvider implements EmailProvider {
+  readonly configured = false;
   readonly sent: { to: string; subject: string; html: string }[] = [];
   async send(input: { to: string; subject: string; html: string }): Promise<void> {
     this.sent.push(input);

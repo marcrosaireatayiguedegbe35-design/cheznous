@@ -133,6 +133,7 @@ export const publicUser = (u: any) =>
     name: u.name,
     status: u.status,
     phoneVerified: !!u.phoneVerifiedAt,
+    emailVerified: !!u.emailVerifiedAt,
     staffRole: u.staffRole,
     permissions: u.staffRole ? STAFF_PERMISSIONS[u.staffRole] : undefined,
     profile: u.profile?.kind ? u.profile : undefined,
@@ -140,6 +141,30 @@ export const publicUser = (u: any) =>
     identityPending: !!u.identity?.requestedAt && !u.identity?.verifiedAt,
     prefs: u.prefs,
   };
+
+const OTP_TEXT: Record<'signup' | 'login' | 'reset', { subject: string; intro: string }> = {
+  signup: { subject: 'confirmez votre compte', intro: 'Confirmez la création de votre compte' },
+  login: { subject: 'code de connexion', intro: 'Voici votre code de connexion' },
+  reset: {
+    subject: 'réinitialisez votre mot de passe',
+    intro: 'Voici le code pour choisir un nouveau mot de passe',
+  },
+};
+
+/** E-mail du code à 6 chiffres (valable 10 minutes). */
+function otpEmail(to: string, code: string, purpose: 'signup' | 'login' | 'reset') {
+  const m = OTP_TEXT[purpose];
+  return {
+    to,
+    subject: `Chez Nous : ${m.subject} (${code})`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;color:#12201b">
+<h2 style="margin:0 0 12px;color:#0c4a3a">Chez Nous</h2>
+<p>${m.intro}. Saisissez ce code :</p>
+<p style="font-size:34px;font-weight:700;letter-spacing:8px;margin:18px 0;color:#0c4a3a">${code}</p>
+<p>Il est valable 10 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : personne ne peut accéder à votre compte sans ce code.</p>
+</div>`,
+  };
+}
 
 @Injectable()
 export class AuthService {
@@ -154,7 +179,7 @@ export class AuthService {
         phone: phoneSchema,
         name: z.string().min(2).max(80),
         password: z.string().min(8).max(100),
-        email: z.string().email().optional(),
+        email: z.string().trim().toLowerCase().email('invalid_email').max(120),
         acceptTerms: z.literal(true),
       }),
       body,
@@ -162,6 +187,13 @@ export class AuthService {
     rateLimit(`register:${b.phone}`, 5, 600_000);
     const existing: any = await User.findOne({ phone: b.phone });
     if (existing?.phoneVerifiedAt) fail(409, 'phone_taken');
+    // L'e-mail sert à confirmer le compte et à récupérer le mot de passe : un seul compte par adresse.
+    const clash = await User.findOne({
+      email: b.email,
+      phone: { $ne: b.phone },
+      phoneVerifiedAt: { $ne: null },
+    });
+    if (clash) fail(409, 'email_taken');
     const passwordHash = await hashPassword(b.password);
     const user: any = await User.findOneAndUpdate(
       { phone: b.phone },
@@ -180,8 +212,15 @@ export class AuthService {
     return { userId: String(user._id), devCode };
   }
 
+  /**
+   * Génère un code à 6 chiffres (10 min) et l'envoie par e-mail à l'adresse du compte.
+   * Les anciens comptes sans e-mail (équipe, démonstration) gardent l'envoi par SMS.
+   */
   async sendOtp(phone: string, purpose: 'signup' | 'login' | 'reset'): Promise<string | undefined> {
     rateLimit(`otp:${phone}`, 5, 600_000);
+    const user: any = await User.findOne({ phone });
+    const useEmail = !!user?.email;
+    if (useEmail && cfg.isProd && this.email.configured === false) fail(503, 'email_unavailable');
     const code = String(Math.floor(100000 + Math.random() * 900000));
     await Otp.deleteMany({ phone, purpose });
     await Otp.create({
@@ -190,18 +229,37 @@ export class AuthService {
       codeHash: sha256(code + phone + cfg.secret),
       expiresAt: new Date(Date.now() + 10 * 60_000),
     });
-    await this.sms.send(phone, `Votre code de vérification : ${code}`);
+    try {
+      if (useEmail) await this.email.send(otpEmail(user.email, code, purpose));
+      else await this.sms.send(phone, `Votre code de vérification : ${code}`);
+    } catch (e) {
+      await Otp.deleteMany({ phone, purpose });
+      console.error('envoi du code impossible :', e instanceof Error ? e.message : e);
+      fail(502, 'email_send_failed');
+    }
     return cfg.isProd ? undefined : code;
+  }
+
+  /** Cherche le compte par téléphone ou par e-mail (le code part toujours à l'e-mail du compte). */
+  private async findByIdentity(b: { phone?: string; email?: string }) {
+    return b.phone ? User.findOne({ phone: b.phone }) : User.findOne({ email: b.email });
   }
 
   async requestOtp(body: unknown) {
     const b = parse(
-      z.object({ phone: phoneSchema, purpose: z.enum(['signup', 'login', 'reset']) }),
+      z
+        .object({
+          phone: phoneSchema.optional(),
+          email: z.string().trim().toLowerCase().email().optional(),
+          purpose: z.enum(['signup', 'login', 'reset']),
+        })
+        .refine((v) => v.phone || v.email, { message: 'invalid_phone' }),
       body,
     );
-    const u = await User.findOne({ phone: b.phone });
+    rateLimit(`otp-request:${b.phone ?? b.email}`, 10, 600_000);
+    const u: any = await this.findByIdentity(b);
     // Réponse identique que le compte existe ou non (pas d'énumération).
-    const devCode = u ? await this.sendOtp(b.phone, b.purpose) : undefined;
+    const devCode = u ? await this.sendOtp(u.phone, b.purpose) : undefined;
     return { sent: true, devCode };
   }
 
@@ -231,9 +289,15 @@ export class AuthService {
     this.assertCanLogin(user, b.purpose === 'signup');
     if (!user.phoneVerifiedAt) {
       user.phoneVerifiedAt = new Date();
+      if (user.email) user.emailVerifiedAt = new Date();
       user.status = 'active';
       await user.save();
-      await notify(user._id, 'welcome', 'Bienvenue', 'Votre téléphone est vérifié.');
+      await notify(
+        user._id,
+        'welcome',
+        'Bienvenue',
+        user.email ? 'Votre adresse e-mail est vérifiée.' : 'Votre téléphone est vérifié.',
+      );
     }
     return { user, ...(await this.createSession(user._id, meta)) };
   }
@@ -269,12 +333,19 @@ export class AuthService {
 
   async resetPassword(body: unknown) {
     const b = parse(
-      z.object({ phone: phoneSchema, code: z.string().length(6), password: z.string().min(8) }),
+      z
+        .object({
+          phone: phoneSchema.optional(),
+          email: z.string().trim().toLowerCase().email().optional(),
+          code: z.string().length(6),
+          password: z.string().min(8),
+        })
+        .refine((v) => v.phone || v.email, { message: 'invalid_phone' }),
       body,
     );
-    await this.checkOtp(b.phone, 'reset', b.code);
-    const user: any = await User.findOne({ phone: b.phone });
-    if (!user) fail(404, 'user_not_found');
+    const user: any = await this.findByIdentity(b);
+    if (!user) fail(400, 'otp_expired');
+    await this.checkOtp(user.phone, 'reset', b.code);
     user.passwordHash = await hashPassword(b.password);
     user.failedLogins = 0;
     user.lockedUntil = undefined;

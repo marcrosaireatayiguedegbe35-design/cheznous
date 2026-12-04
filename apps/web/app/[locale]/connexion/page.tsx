@@ -44,7 +44,17 @@ export default function LoginPage() {
             else await api('/auth/login', { body: { phone, password } });
             await done();
           } catch (x: any) {
-            setErr(x.code === 'phone_not_verified' ? t('err.phone_not_verified') : errMsg(x));
+            if (x.code === 'phone_not_verified') {
+              // Compte créé mais pas confirmé : on renvoie un code par e-mail et on reprend la confirmation.
+              try {
+                await api('/auth/otp/send', { body: { phone, purpose: 'signup' } });
+              } catch {
+                /* le renvoi est aussi proposé sur la page suivante */
+              }
+              location.href = `/fr/inscription?confirm=${encodeURIComponent(phone.trim())}`;
+              return;
+            }
+            setErr(errMsg(x));
             setShake((n) => n + 1);
             setBusy(false);
           }

@@ -67,8 +67,8 @@ export class AuthController {
     res.clearCookie(SESSION_COOKIE, { path: '/' });
     return { ok: true };
   }
-  @Post('password/reset-request') reset(@Body() b: { phone: string }) {
-    return this.auth.requestOtp({ phone: b?.phone, purpose: 'reset' });
+  @Post('password/reset-request') reset(@Body() b: { phone?: string; email?: string }) {
+    return this.auth.requestOtp({ phone: b?.phone, email: b?.email, purpose: 'reset' });
   }
   @Post('password/reset') resetDo(@Body() b: unknown) {
     return this.auth.resetPassword(b);

@@ -4,3 +4,5 @@ dist
 coverage
 pnpm-lock.yaml
 .turbo
+.open-next
+.wrangler

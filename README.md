@@ -41,6 +41,21 @@ Fonctionnement (d'après la documentation officielle) : le navigateur demande un
 
 Limites connues : pas d'envoi par morceaux (les photos sont compressées côté navigateur sous ~2 Mo ; chaque photo est réessayée 3 fois) ; la doc ne confirme pas la suppression des métadonnées GPS à l'envoi (la compression navigateur les retire) ; `delete` (destroy) est implémenté mais pas encore appelé ; non testé contre le vrai compte (voir ci-dessous).
 
+## E-mail : confirmation du compte et mot de passe oublié (Brevo)
+
+L'adresse e-mail est **obligatoire** à l'inscription. Un code à 6 chiffres (valable 10 minutes) y est envoyé : il confirme la création du compte, et il sert aussi à récupérer le mot de passe (par téléphone ou par e-mail) ainsi qu'à la connexion par code. Un seul compte confirmé par adresse. Les anciens comptes sans e-mail (équipe, démonstration) gardent l'envoi par SMS.
+
+Envoi réel avec [Brevo](https://developers.brevo.com/reference/send-transac-email) : `POST https://api.brevo.com/v3/smtp/email`, clé dans l'en-tête `api-key`. Variables à définir sur l'hébergeur de l'API :
+
+```
+EMAIL_PROVIDER=brevo
+BREVO_API_KEY=…            # Brevo → SMTP & API → Clés API
+BREVO_SENDER_EMAIL=…       # un expéditeur validé dans Brevo (Expéditeurs, domaines et IP dédiées)
+BREVO_SENDER_NAME=Chez Nous
+```
+
+Sans ces variables en production, l'inscription répond « envoi d'e-mails non activé » (503) plutôt que de faire croire qu'un code est parti. En développement (`EMAIL_PROVIDER=fake`), le code s'affiche à l'écran.
+
 ## Courte durée et demandes de réservation
 
 Catégorie « Courte durée » : tarifs à la matinée, à la soirée, à la journée et en forfaits de N jours (`packages/shared/src/short-stay.ts`). Le visiteur envoie une **demande de réservation sans paiement** ; l'hôte l'accepte ou la refuse (24 h, règle `stay_request_ttl_hours`), sinon elle expire. Une matinée et une soirée du même jour sont compatibles ; la journée bloque les deux. L'acceptation est transactionnelle : pas de double réservation, même en cas d'acceptations simultanées. Le numéro de l'autre partie n'est visible qu'après acceptation. Règlement directement entre les parties (R1) : aucun paiement de séjour sur la plateforme.
