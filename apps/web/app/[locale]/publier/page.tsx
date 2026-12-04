@@ -1,5 +1,6 @@
 'use client';
 import { AuthShell } from '../../../components/auth-shell';
+import { PageLoading } from '../../../components/page-loading';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@plateforme/ui';
@@ -189,7 +190,7 @@ export default function PublishPage() {
     }
   };
 
-  if (me === undefined) return <main className="px-4 py-8">…</main>;
+  if (me === undefined) return <PageLoading />;
   if (me === null)
     return (
       <AuthShell title={t('publish.title')} sub={t('publish.loginFirst')}>

@@ -1,26 +1,30 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
+import { AuthShell } from './auth-shell';
+import { PageLoading } from './page-loading';
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const { me } = useSession();
-  if (me === undefined) return <main className="px-4 py-8">…</main>;
+  const path = usePathname();
+  if (me === undefined) return <PageLoading />;
   if (me === null) {
     return (
-      <main className="mx-auto max-w-xl px-4 py-8">
-        <p>
-          {t('publish.loginFirst')}{' '}
-          <Link className="underline" href="/fr/connexion">
-            {t('nav.login')}
-          </Link>{' '}
-          ·{' '}
-          <Link className="underline" href="/fr/inscription">
-            {t('nav.signup')}
-          </Link>
-        </p>
-      </main>
+      <AuthShell title={t('auth.gateTitle')} sub={t('publish.loginFirst')}>
+        <Link
+          className="lg4-go"
+          href={`/fr/connexion?next=${encodeURIComponent(path ?? '/fr')}`}
+          style={{ textDecoration: 'none' }}
+        >
+          {t('nav.login')}
+        </Link>
+        <Link className="lg4-ghost" href="/fr/inscription">
+          {t('nav.signup')}
+        </Link>
+      </AuthShell>
     );
   }
   return <>{children}</>;

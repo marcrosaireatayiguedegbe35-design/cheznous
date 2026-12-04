@@ -1,4 +1,6 @@
 'use client';
+import { AuthShell } from '../../../components/auth-shell';
+import { PageLoading } from '../../../components/page-loading';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Icon, type IconName } from '@plateforme/ui';
@@ -23,28 +25,21 @@ export default function ProfilePage() {
       )
       .catch(() => {});
   }, [me]);
-  if (me === undefined) return <main className="px-4 py-8">…</main>;
+  if (me === undefined) return <PageLoading />;
   if (me === null) {
     return (
-      <main className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-16 text-center">
-        <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-chip text-brand">
-          <Icon name="user" size={36} />
-        </span>
-        <h1 className="text-2xl font-bold">{t('profile.loginTitle')}</h1>
-        <p className="text-muted">{t('profile.loginBody')}</p>
+      <AuthShell title={t('profile.loginTitle')} sub={t('profile.loginBody')}>
         <Link
-          href="/fr/connexion"
-          className="inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-brand text-lg font-semibold text-brand-fg"
+          className="lg4-go"
+          href="/fr/connexion?next=/fr/profil"
+          style={{ textDecoration: 'none' }}
         >
           {t('nav.login')}
         </Link>
-        <Link
-          href="/fr/inscription"
-          className="inline-flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-chip text-lg font-semibold"
-        >
+        <Link className="lg4-ghost" href="/fr/inscription">
           {t('nav.signup')}
         </Link>
-      </main>
+      </AuthShell>
     );
   }
   // Menu façon LoveLink : icône, libellé, pastille éventuelle, chevron

@@ -4,5 +4,6 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2025-06-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "vars": { "API_URL": "https://cheznous-api.onrender.com" },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
 }

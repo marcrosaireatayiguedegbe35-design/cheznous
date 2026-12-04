@@ -830,5 +830,6 @@
   "auth.signupTitle": "Créer un compte",
   "auth.signupSub": "Quelques informations suffisent pour publier votre première annonce.",
   "auth.verifyTitle": "Vérification",
-  "auth.publishSub": "Pour publier, connectez-vous ou créez un compte."
+  "auth.publishSub": "Pour publier, connectez-vous ou créez un compte.",
+  "auth.gateTitle": "Connexion requise"
 }
