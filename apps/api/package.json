@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "jest",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/seed.ts",
+    "create-admin": "tsx src/create-admin.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.8",
