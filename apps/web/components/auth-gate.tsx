@@ -13,15 +13,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (me === undefined) return <PageLoading />;
   if (me === null) {
     return (
-      <AuthShell title={t('auth.gateTitle')} sub={t('publish.loginFirst')}>
-        <Link
-          className="lg4-go"
-          href={`/fr/connexion?next=${encodeURIComponent(path ?? '/fr')}`}
-          style={{ textDecoration: 'none' }}
-        >
+      <AuthShell title={t('auth.gateTitle')} sub={t('auth.gateSub')}>
+        <Link className="al-btn" href={`/fr/connexion?next=${encodeURIComponent(path ?? '/fr')}`}>
           {t('nav.login')}
         </Link>
-        <Link className="lg4-ghost" href="/fr/inscription">
+        <Link className="al-btn ghost" href="/fr/inscription">
           {t('nav.signup')}
         </Link>
       </AuthShell>

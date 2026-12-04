@@ -194,14 +194,10 @@ export default function PublishPage() {
   if (me === null)
     return (
       <AuthShell title={t('publish.title')} sub={t('publish.loginFirst')}>
-        <Link
-          className="lg4-go"
-          href="/fr/connexion?next=/fr/publier"
-          style={{ textDecoration: 'none' }}
-        >
+        <Link className="al-btn" href="/fr/connexion?next=/fr/publier">
           {t('nav.login')}
         </Link>
-        <Link className="lg4-ghost" href="/fr/inscription">
+        <Link className="al-btn ghost" href="/fr/inscription">
           {t('nav.signup')}
         </Link>
       </AuthShell>

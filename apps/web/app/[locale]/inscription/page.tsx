@@ -1,13 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import {
-  AuthError,
-  AuthField,
-  AuthPassword,
-  AuthShell,
-  AuthSubmit,
-} from '../../../components/auth-shell';
+import { AuthError, AuthShell, AuthSubmit, AuthInput } from '../../../components/auth-shell';
 import { api, errMsg } from '../../../lib/api';
 import { mergeFavs } from '../../../lib/favs';
 import { t } from '../../../lib/i18n';
@@ -16,7 +10,7 @@ import { useSession } from '../../../lib/session';
 export default function SignupPage() {
   const { refresh } = useSession();
   const [step, setStep] = useState<'form' | 'otp'>('form');
-  const [f, setF] = useState({ name: '', phone: '', email: '', password: '' });
+  const [f, setF] = useState({ name: '', phone: '', email: '', password: '', confirm: '' });
   const [terms, setTerms] = useState(false);
   const [code, setCode] = useState('');
   const [dev, setDev] = useState('');
@@ -30,13 +24,35 @@ export default function SignupPage() {
       title={step === 'form' ? t('auth.signupTitle') : t('auth.verifyTitle')}
       sub={step === 'form' ? t('auth.signupSub') : undefined}
       shake={shake}
+      closeHref={step === 'form' ? '/fr' : '/fr/inscription'}
     >
       {step === 'form' ? (
         <form
           style={{ display: 'contents' }}
+          noValidate
           onSubmit={async (e) => {
             e.preventDefault();
             setErr(null);
+            if (!f.name.trim() || !f.phone.trim() || !f.password) {
+              setErr(t('err.generic_fields'));
+              setShake((n) => n + 1);
+              return;
+            }
+            if (f.password.length < 8) {
+              setErr(t('auth.passwordHint'));
+              setShake((n) => n + 1);
+              return;
+            }
+            if (f.password !== f.confirm) {
+              setErr(t('auth.passwordMismatch'));
+              setShake((n) => n + 1);
+              return;
+            }
+            if (!terms) {
+              setErr(t('err.terms_required'));
+              setShake((n) => n + 1);
+              return;
+            }
             setBusy(true);
             try {
               const r = await api('/auth/register', {
@@ -69,42 +85,50 @@ export default function SignupPage() {
           }}
         >
           <AuthError message={err} />
-          <AuthField label={t('auth.name')}>
-            <input required autoFocus autoComplete="name" value={f.name} onChange={set('name')} />
-          </AuthField>
-          <AuthField label={t('auth.phone')} hint={t('auth.phoneHint')}>
-            <input
-              required
-              inputMode="tel"
-              autoComplete="tel"
-              value={f.phone}
-              onChange={set('phone')}
-            />
-          </AuthField>
-          <AuthField label={t('auth.emailOptional')}>
-            <input type="email" autoComplete="email" value={f.email} onChange={set('email')} />
-          </AuthField>
-          <div className="lg4-field">
-            <label htmlFor="pw">
-              <span>{t('auth.password')}</span>
-            </label>
-            <AuthPassword
-              id="pw"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              placeholder={t('auth.passwordHint')}
-              value={f.password}
-              onChange={set('password')}
-            />
-          </div>
-          <label className="lg4-remember lg4-terms">
-            <input
-              type="checkbox"
-              checked={terms}
-              onChange={(e) => setTerms(e.target.checked)}
-              required
-            />
+          <AuthInput
+            icon="user"
+            label={t('auth.name')}
+            autoComplete="name"
+            autoFocus
+            value={f.name}
+            onChange={set('name')}
+          />
+          <AuthInput
+            icon="phone"
+            label={t('auth.phone')}
+            hint={t('auth.phoneHint')}
+            inputMode="tel"
+            autoComplete="tel"
+            value={f.phone}
+            onChange={set('phone')}
+          />
+          <AuthInput
+            icon="chat"
+            type="email"
+            label={t('auth.emailOptional')}
+            autoComplete="email"
+            value={f.email}
+            onChange={set('email')}
+          />
+          <AuthInput
+            icon="lock"
+            type="password"
+            label={t('auth.password')}
+            placeholder={t('auth.passwordHint')}
+            autoComplete="new-password"
+            value={f.password}
+            onChange={set('password')}
+          />
+          <AuthInput
+            icon="lock"
+            type="password"
+            label={t('auth.confirm')}
+            autoComplete="new-password"
+            value={f.confirm}
+            onChange={set('confirm')}
+          />
+          <label className="al-check">
+            <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
             <span>
               {t('auth.accept')} <Link href="/fr/p/cgu">{t('auth.cgu')}</Link> {t('auth.and')}{' '}
               <Link href="/fr/p/confidentialite">{t('auth.privacy')}</Link>
@@ -115,6 +139,7 @@ export default function SignupPage() {
       ) : (
         <form
           style={{ display: 'contents' }}
+          noValidate
           onSubmit={async (e) => {
             e.preventDefault();
             setErr(null);
@@ -131,26 +156,26 @@ export default function SignupPage() {
             }
           }}
         >
-          <p className="lg4-help" style={{ margin: '0 0 1.1rem' }}>
+          <p className="al-banner ok">
             {t('auth.codeSent')} {dev && <span>(dev : {dev})</span>}
           </p>
           <AuthError message={err} />
-          <AuthField label={t('auth.code')}>
-            <input
-              required
-              autoFocus
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="one-time-code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-          </AuthField>
+          <input
+            className="al-otp"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            autoFocus
+            placeholder="••••••"
+            aria-label={t('auth.code')}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          />
           <AuthSubmit busy={busy}>{t('auth.verify')}</AuthSubmit>
         </form>
       )}
-      <p className="lg4-or">
-        <Link href="/fr/connexion">{t('auth.haveAccount')}</Link>
+      <p className="al-foot">
+        {t('auth.haveAccountShort')} <Link href="/fr/connexion">{t('auth.loginShort')}</Link>
       </p>
     </AuthShell>
   );
